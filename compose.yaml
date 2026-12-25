@@ -1,0 +1,47 @@
+# Local demo setup. For a real deployment set APP_ENV=production and your own DB_PASSWORD.
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment: &app-environment
+      APP_NAME: Economic Indicators API
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Create a .env file with an APP_KEY first, see README.md}
+      APP_URL: http://localhost:8080
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_DATABASE: econ
+      DB_USERNAME: econ
+      DB_PASSWORD: ${DB_PASSWORD:-econ}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Imports new BLS figures every day.
+  scheduler:
+    build: .
+    command: php artisan schedule:work
+    environment: *app-environment
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: docker.io/library/postgres:18-alpine
+    environment:
+      POSTGRES_DB: econ
+      POSTGRES_USER: econ
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-econ}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U econ -d econ"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  db:

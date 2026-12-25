@@ -1,0 +1,65 @@
+:root {
+    color-scheme: light dark;
+    --bg: light-dark(#ffffff, #14181d);
+    --text: light-dark(#1b2127, #e8ecf0);
+    --muted: light-dark(#4c5661, #aab4bf);
+    --line: light-dark(#7a8590, #77828d);
+    --accent: light-dark(#0b5394, #8cc4ff);
+    --error: light-dark(#a3180f, #ffa69e);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, sans-serif; }
+header, main { max-width: 48rem; margin: 0 auto; padding: 1rem; }
+header p { margin: 0; color: var(--muted); }
+main:focus { outline: none; }
+h1 { margin-top: 0; line-height: 1.2; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.skip { position: absolute; left: -999rem; padding: .5rem 1rem; background: var(--bg); }
+.skip:focus { left: 1rem; top: 1rem; }
+
+form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin: 1.5rem 0; }
+label { display: block; font-weight: 600; }
+select, input, button { min-height: 2.75rem; max-width: 100%; padding: 0 .75rem; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
+button { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; cursor: pointer; }
+.error { margin: .25rem 0 0; color: var(--error); }
+
+table { width: 100%; border-collapse: collapse; }
+caption { padding-bottom: .75rem; text-align: left; color: var(--muted); }
+th, td { padding: .5rem; text-align: left; border-bottom: 1px solid var(--line); }
+tbody th { font-weight: 400; }
+.number { text-align: right; font-variant-numeric: tabular-nums; }
+nav { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 1rem 0; }
+
+figure { margin: 2rem 0; }
+figure h2 { margin: 0; font-size: 1.125rem; }
+figcaption { color: var(--muted); }
+#chart {
+    --series: light-dark(#257de0, #338ced);
+    position: relative; margin-top: 1rem; touch-action: pan-y; cursor: crosshair;
+}
+#chart svg { display: block; }
+#chart text { fill: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+#chart .end { fill: var(--text); font-weight: 600; }
+#chart .grid { stroke: light-dark(#e7e7e7, #303030); }
+#chart .axis { stroke: light-dark(#c2c2c2, #474747); }
+#chart .cursor { stroke: var(--line); }
+#chart .series { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+#chart .dot { fill: var(--series); stroke: var(--bg); stroke-width: 2; }
+.chart-tooltip {
+    position: absolute; top: 0; padding: .375rem .625rem; pointer-events: none; white-space: nowrap;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 4px;
+}
+.chart-tooltip strong, .chart-tooltip span { display: block; line-height: 1.35; }
+.chart-tooltip span { color: var(--muted); font-size: .875rem; }
+@media (forced-colors: active) {
+    #chart .series { stroke: CanvasText; }
+    #chart text { fill: CanvasText; }
+}
+
+.ranges { gap: .5rem; padding: 0; }
+.ranges a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--line); border-radius: 4px; color: var(--text); text-decoration: none; }
+.ranges a:hover { border-color: var(--accent); }
+.ranges a[aria-current] { border-color: var(--accent); background: var(--accent); color: var(--bg); font-weight: 600; }

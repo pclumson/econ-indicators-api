@@ -1,58 +1,100 @@
-# econ-indicators-api
-A RESTful API built in Laravel that manages and serves U.S. economic indicator data (GDP, CPI, unemployment rates, etc.). Designed with security, testing, Docker, and CI/CD in mind
-
-
 # Economic Indicators API
 
-## A Sample simple Demo RESTful API built with Laravel for managing U.S. economic indicator data (GDP, CPI, Unemployment, etc.).
+A demo REST API for U.S. economic indicators (GDP, CPI, unemployment and others) with an accessible page that shows the data as a chart and a table.
 
-## Features
-- RESTful CRUD API for indicators and time-series data points
-- Seeded with 10,000+ data points for large dataset handling
-- Laravel Sanctum API authentication
-- Rate limiting (60 req/min) per OWASP best practices
-- 508-compliant Blade view for accessible data browsing
-- Dockerized with PostgreSQL
-- GitLab CI/CD pipeline with automated testing
-- Comprehensive feature tests
+## Screenshots
 
-## Tech Stack
-PHP 8.3, Laravel 11, PostgreSQL, Docker, GitLab CI
+![Unemployment rate page: date filters, quick range buttons and a line chart from 2000 to November 2026, peaking at 14.8 percent in April 2020](docs/screenshots/unemployment-rate.png)
 
-## Quick Start
+![Consumer Price Index page: a line chart rising from 169.30 in January 2000 to 337.20 in November 2026](docs/screenshots/consumer-price-index.png)
+
+Source: U.S. Bureau of Labor Statistics, retrieved 2026-12-25.
+
+## Data
+
+| Indicators | Data |
+|---|---|
+| CPI, unemployment rate, nonfarm payrolls | Real, once you run the import below |
+| GDP, jobless claims, federal funds rate, 10-year Treasury | **Synthetic**: a repeatable random walk, not economic data |
+
+A fresh install has synthetic numbers for everything. To replace the first three with real figures since 2000:
+
 ```bash
-docker-compose up -d
-docker-compose exec app php artisan migrate:fresh --seed
-# API: http://localhost:8080/api/indicators
-# View: http://localhost:8080/indicators
+php artisan indicators:import
 ```
-<img width="547" height="477" alt="Laravel" src="https://github.com/user-attachments/assets/7f443929-d09f-4ed8-81d5-44284246044f" />
 
-## Laravel Index Page
+They come from the [U.S. Bureau of Labor Statistics public API](https://www.bls.gov/developers/), which needs no key. Each run makes 3 requests of the 25 allowed per day, picks up revisions, and removes points that BLS does not publish. It also runs daily through Laravel's scheduler, which Docker Compose starts for you; elsewhere, run `php artisan schedule:work` or add the usual cron entry.
 
-<img width="1399" height="988" alt="Laravel_index_page" src="https://github.com/user-attachments/assets/04419cb5-0af1-4b8c-9ce6-ad44e0c7300f" />
+BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.
 
-## Laravel Registration Page
-<img width="1428" height="963" alt="Laravel_registration_page" src="https://github.com/user-attachments/assets/21ffd07c-dbbc-4775-bcab-d94b0c7b14a6" />
+## Stack
 
-## Laravel Login Page
-<img width="1425" height="989" alt="Laravel_Loging_page" src="https://github.com/user-attachments/assets/bec3ce53-7bde-4c20-bb7f-c0009f4ca757" />
+PHP 8.4+, Laravel 13, Sanctum, PostgreSQL 18, FrankenPHP, Docker, GitHub Actions.
 
-## Dashboard Page
+## Quick start with Docker
 
-<img width="1496" height="998" alt="Laravel_Dashbord" src="https://github.com/user-attachments/assets/1c6e5224-ee2f-4bb2-a59c-f64b17730675" />
+```bash
+echo "APP_KEY=base64:$(openssl rand -base64 32)" > .env
+docker compose up -d --build
+docker compose exec app php artisan migrate --seed
+docker compose exec app php artisan indicators:import   # optional, real data
+```
 
-## User Profile setting Page
-<img width="1498" height="994" alt="Laravel_user_profile" src="https://github.com/user-attachments/assets/908c897f-ef46-4ee9-8797-43ad83cb567a" />
+- Page: http://localhost:8080/indicators
+- API: http://localhost:8080/api/indicators
 
+## Without Docker
 
+Needs PHP 8.4+ and Composer. Uses SQLite.
 
+```bash
+composer setup
+composer dev     # http://localhost:8000
+```
 
+## API
 
+Reading is public. Writing needs a token. Every client gets 60 requests per minute, and 5 token requests per minute.
 
+| Method | Path | Token |
+|---|---|---|
+| GET | `/api/indicators` | |
+| GET | `/api/indicators/{code}` | |
+| POST, PUT, PATCH, DELETE | `/api/indicators[/{code}]` | yes |
+| GET | `/api/indicators/{code}/data-points` | |
+| GET | `/api/indicators/{code}/data-points.csv` | |
+| GET | `/api/indicators/{code}/data-points/{id}` | |
+| POST, PUT, PATCH, DELETE | `/api/indicators/{code}/data-points[/{id}]` | yes |
+| POST | `/api/tokens` | |
+| DELETE | `/api/tokens/current` | yes |
 
+Data points accept `from` and `to` (inclusive, `YYYY-MM-DD`), `order` (`asc` or `desc`), `per_page` (up to 500) and `page`. The CSV takes the same `from`, `to` and `order`, and returns the whole range, oldest first by default. JSON values are strings, to keep their decimal precision.
 
+```bash
+curl 'http://localhost:8080/api/indicators/CPI/data-points?from=2024-01-01&order=asc'
 
+# The demo user exists only when APP_ENV is local or testing
+curl -X POST http://localhost:8080/api/tokens \
+  -d email=demo@example.com -d password=password
 
+curl -X POST http://localhost:8080/api/indicators/CPI/data-points \
+  -H "Authorization: Bearer $TOKEN" -d observed_on=2026-01-01 -d value=325.1
+```
 
+Tokens expire after 30 days. There is no public registration, and any user can edit all data. Create users with:
 
+```bash
+php artisan user:create someone@example.com
+```
+
+## Development
+
+```bash
+composer test         # SQLite in memory; CI uses PostgreSQL
+composer lint         # Pint
+composer analyse      # PHPStan level 8
+```
+
+## License
+
+[AGPL-3.0](LICENSE)
